@@ -20,7 +20,9 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { ACCOUNT_TYPE_OPTIONS, type FinancialAccount } from "../types";
-import { useCreateAccount, useUpdateAccount } from "../hooks/use-finance";
+import { useAdjustAccountBalance, useCreateAccount, useUpdateAccount } from "../hooks/use-finance";
+import { BRLCurrencyInput } from "@/components/ui/brl-currency-input";
+import { formatCurrency } from "@/lib/format";
 
 interface Props {
   open: boolean;
@@ -43,10 +45,16 @@ export function AccountFormDialog({ open, onOpenChange, companyId, account }: Pr
   const [form, setForm] = useState({ ...EMPTY });
   const createMut = useCreateAccount();
   const updateMut = useUpdateAccount();
+  const adjustMut = useAdjustAccountBalance();
+  // Conferência (só na edição): quanto tem de verdade hoje + motivo.
+  const [actual, setActual] = useState<number | null>(null);
+  const [adjustNote, setAdjustNote] = useState("");
   const isEdit = !!account;
 
   useEffect(() => {
     if (!open) return;
+    setActual(null);
+    setAdjustNote("");
     if (account) {
       setForm({
         name: account.name,
@@ -78,11 +86,19 @@ export function AccountFormDialog({ open, onOpenChange, companyId, account }: Pr
             bank: form.bank || null,
             agency: form.agency || null,
             account_number: form.account_number || null,
-            initial_balance: form.initial_balance,
+            // Saldo inicial não se edita mais aqui: correção vira ajuste lançado.
             status: form.status,
           },
         });
-        toast.success("Conta atualizada");
+        const current = Number(account.current_balance ?? 0);
+        if (actual !== null && Math.abs(actual - current) >= 0.005) {
+          const diff = await adjustMut.mutateAsync({ id: account.id, actual, note: adjustNote });
+          toast.success("Saldo conferido", {
+            description: `Lançado ajuste de ${diff > 0 ? "+" : "−"}${formatCurrency(Math.abs(diff))}. Saldo agora: ${formatCurrency(actual)}.`,
+          });
+        } else {
+          toast.success("Conta atualizada");
+        }
       } else {
         await createMut.mutateAsync({
           company_id: companyId,
@@ -160,19 +176,45 @@ export function AccountFormDialog({ open, onOpenChange, companyId, account }: Pr
                 onChange={(e) => setForm({ ...form, account_number: e.target.value })}
               />
             </div>
-            <div>
-              <Label>Saldo inicial</Label>
-              <Input
-                type="number"
-                step="0.01"
-                value={form.initial_balance}
-                onChange={(e) => setForm({ ...form, initial_balance: Number(e.target.value) })}
-                placeholder="Valor para ajuste de saldo"
-              />
-              <p className="mt-1 text-[10px] text-muted-foreground">
-                O saldo atual será recalculado com base neste valor + movimentações.
-              </p>
-            </div>
+            {isEdit && account ? (
+              <div className="space-y-2 rounded-lg border border-border bg-muted/40 p-3 sm:col-span-2">
+                <p className="text-sm">
+                  Saldo no sistema: <b>{formatCurrency(Number(account.current_balance ?? 0))}</b>
+                </p>
+                <div>
+                  <Label>Quanto tem de verdade hoje? (opcional)</Label>
+                  <BRLCurrencyInput
+                    value={actual ?? 0}
+                    onValueChange={(v: number) => setActual(v)}
+                    placeholder="Confira no extrato ou conte o dinheiro"
+                  />
+                </div>
+                {actual !== null && Math.abs(actual - Number(account.current_balance ?? 0)) >= 0.005 && (
+                  <>
+                    <p className="text-xs text-amber-600 dark:text-amber-400">
+                      Diferença de {actual > Number(account.current_balance ?? 0) ? "+" : "−"}
+                      {formatCurrency(Math.abs(actual - Number(account.current_balance ?? 0)))}: o sistema vai lançar um
+                      “ajuste de saldo” com essa diferença (não conta como venda nem como gasto).
+                    </p>
+                    <div>
+                      <Label>Motivo (opcional)</Label>
+                      <Input value={adjustNote} onChange={(e) => setAdjustNote(e.target.value)} placeholder="Ex.: troco tirado do caixa, Pix não lançado" />
+                    </div>
+                  </>
+                )}
+              </div>
+            ) : (
+              <div>
+                <Label>Saldo inicial</Label>
+                <Input
+                  type="number"
+                  step="0.01"
+                  value={form.initial_balance}
+                  onChange={(e) => setForm({ ...form, initial_balance: Number(e.target.value) })}
+                  placeholder="Quanto tem hoje nesta conta"
+                />
+              </div>
+            )}
             <div>
               <Label>Status</Label>
               <Select
@@ -192,8 +234,8 @@ export function AccountFormDialog({ open, onOpenChange, companyId, account }: Pr
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
               Cancelar
             </Button>
-            <Button type="submit" disabled={createMut.isPending || updateMut.isPending}>
-              {createMut.isPending || updateMut.isPending ? "Salvando..." : "Salvar"}
+            <Button type="submit" disabled={createMut.isPending || updateMut.isPending || adjustMut.isPending}>
+              {createMut.isPending || updateMut.isPending || adjustMut.isPending ? "Salvando..." : "Salvar"}
             </Button>
           </DialogFooter>
         </form>

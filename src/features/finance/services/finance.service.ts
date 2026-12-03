@@ -112,6 +112,20 @@ export const financeService = {
     if (error) throw error;
     return data;
   },
+  /**
+   * Conferência: grava quanto tem de verdade na conta. O banco lança um
+   * "ajuste de saldo" pela diferença (com data, quem fez e motivo) — nunca
+   * mexe no saldo inicial. Devolve a diferença lançada (0 = já batia).
+   */
+  async adjustAccountBalance(id: string, actual: number, note?: string) {
+    const { data, error } = await (supabase.rpc as any)("adjust_account_balance", {
+      _account_id: id,
+      _actual: actual,
+      _note: note?.trim() || null,
+    });
+    if (error) throw error;
+    return Number(data ?? 0);
+  },
   async updateAccount(id: string, input: FinancialAccountUpdate) {
     // SEGURANÇA/INTEGRIDADE (auditoria 04/10): antes lia o saldo e gravava o
     // recalculado em duas requisições — uma baixa no meio se perdia. Agora a

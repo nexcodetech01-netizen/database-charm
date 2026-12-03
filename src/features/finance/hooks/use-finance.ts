@@ -122,6 +122,14 @@ export function useUpdateAccount() {
     onSuccess: () => invalidateAll(qc),
   });
 }
+export function useAdjustAccountBalance() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, actual, note }: { id: string; actual: number; note?: string }) =>
+      financeService.adjustAccountBalance(id, actual, note),
+    onSuccess: () => invalidateAll(qc),
+  });
+}
 export function useDeleteAccount() {
   const qc = useQueryClient();
   return useMutation({
