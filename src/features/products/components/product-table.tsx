@@ -28,6 +28,7 @@ import { ProductStatusBadge } from "./product-status-badge";
 import { ProductThumb } from "./product-thumb";
 import { MercadoLivreBadge } from "./mercadolivre-badge";
 import { PublishToMercadoLivreDialog } from "./publish-to-ml-dialog";
+import { useEnabledModules } from "@/features/modules/use-enabled-modules";
 import { useSignedImageUrls, useDeactivateProduct, useUpdateProduct } from "../hooks/use-products";
 import type { Product } from "../types";
 import { LabelPrintDialog } from "@/features/printing";
@@ -61,6 +62,8 @@ interface Props {
 }
 
 export function ProductTable({ companyId, rows, isLoading, isError, onRetry, total, page, pageSize, onPageChange, selection }: Props) {
+  // Mercado Livre desligado em Configurações › Módulos: some o botão de anunciar.
+  const showMl = useEnabledModules().isEnabled("mercadolivre");
   const [publishTarget, setPublishTarget] = useState<Product | null>(null);
   const [deactivateTarget, setDeactivateTarget] = useState<Product | null>(null);
   const [labelTarget, setLabelTarget] = useState<Product | null>(null);
@@ -285,19 +288,20 @@ export function ProductTable({ companyId, rows, isLoading, isError, onRetry, tot
         const mlItemId = (p as Product & { ml_item_id?: string | null }).ml_item_id ?? null;
         return (
           <>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={(e) => {
-                e.stopPropagation();
-                console.log("Abrindo modal de publicação para o produto:", p.id);
-                setPublishTarget(p as Product);
-              }}
-              title={mlItemId ? "Reanunciar no Mercado Livre" : "Anunciar no Mercado Livre"}
-            >
-              <ShoppingBag className="mr-1.5 h-4 w-4" />
-              {mlItemId ? "Reanunciar" : "Anunciar no ML"}
-            </Button>
+            {showMl && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setPublishTarget(p as Product);
+                }}
+                title={mlItemId ? "Reanunciar no Mercado Livre" : "Anunciar no Mercado Livre"}
+              >
+                <ShoppingBag className="mr-1.5 h-4 w-4" />
+                {mlItemId ? "Reanunciar" : "Anunciar no ML"}
+              </Button>
+            )}
             <DataTableActions>
               <DropdownMenuItem
                 onSelect={(e) => {
@@ -309,7 +313,7 @@ export function ProductTable({ companyId, rows, isLoading, isError, onRetry, tot
                 Imprimir etiqueta
               </DropdownMenuItem>
 
-              {mlItemId && (
+              {showMl && mlItemId && (
                 <>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem
