@@ -11,6 +11,7 @@ export type ModuleKey =
   | "marketing"
   | "fidelidade"
   | "lista_compras"
+  | "mercadolivre"
   | "avancado";
 
 export interface ModuleDefinition {
@@ -63,6 +64,12 @@ export const MODULES: ModuleDefinition[] = [
     title: "Lista de compras",
     description: "Lista do que repor ou comprar para a loja.",
     menuItems: ["Lista de compras"],
+  },
+  {
+    key: "mercadolivre",
+    title: "Mercado Livre",
+    description: "Anunciar produtos, preço por canal e integração com o Mercado Livre.",
+    menuItems: [],
   },
   {
     key: "avancado",

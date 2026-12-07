@@ -1,3 +1,4 @@
+import { useEnabledModules } from "@/features/modules/use-enabled-modules";
 import { useState } from "react";
 import { Link, useRouter } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -95,6 +96,7 @@ const STATUS: Record<IntegrationStatus, { label: string; className: string }> = 
 };
 
 export function IntegracoesSection() {
+  const showMl = useEnabledModules().isEnabled("mercadolivre");
   const [mlOpen, setMlOpen] = useState(false);
   const queryClient = useQueryClient();
   const getMlIntegration = useServerFn(getMercadoLivreIntegration);
@@ -129,7 +131,7 @@ export function IntegracoesSection() {
   return (
     <>
       <div className="grid gap-3 sm:grid-cols-2">
-        {CARDS.map((card) => {
+        {CARDS.filter((card) => card.action !== "mercadolivre" || showMl).map((card) => {
           const Icon = card.icon;
           const SecondaryIcon = card.secondaryIcon;
           const effectiveStatus: IntegrationStatus =

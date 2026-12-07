@@ -13,6 +13,7 @@ import { Calculator, Megaphone } from "lucide-react";
 import { SalesCenterDialog } from "@/features/marketing";
 import { PublishToMercadoLivreDialog } from "@/features/products/components/publish-to-ml-dialog";
 import { MercadoLivreBadge } from "@/features/products/components/mercadolivre-badge";
+import { useEnabledModules } from "@/features/modules/use-enabled-modules";
 import { ShoppingBag } from "lucide-react";
 import {
   Pencil,
@@ -105,6 +106,8 @@ function ProductDetailPage() {
   const [pricingOpen, setPricingOpen] = useState(false);
   const [salesCenterOpen, setSalesCenterOpen] = useState(false);
   const [mlPublishOpen, setMlPublishOpen] = useState(false);
+  // Mercado Livre desligado em Configurações › Módulos: somem selo e botões do ML.
+  const showMl = useEnabledModules().isEnabled("mercadolivre");
   const [mlActionPending, setMlActionPending] = useState<null | "pause" | "activate" | "unlink">(
     null,
   );
@@ -199,11 +202,13 @@ function ProductDetailPage() {
         </span>
       ) : null}
       <ProductStatusBadge status={product.status} />
-      <MercadoLivreBadge
-        mlItemId={(product as any).ml_item_id}
-        mlStatus={(product as any).ml_status}
-        permalink={(product as any).ml_permalink}
-      />
+      {showMl && (
+        <MercadoLivreBadge
+          mlItemId={(product as any).ml_item_id}
+          mlStatus={(product as any).ml_status}
+          permalink={(product as any).ml_permalink}
+        />
+      )}
     </div>
   );
 
@@ -215,13 +220,15 @@ function ProductDetailPage() {
       <Button variant="outline" size="sm" onClick={() => setPricingOpen(true)}>
         <Calculator className="mr-1.5 h-4 w-4" /> Calcular preço
       </Button>
+      {showMl && (
       <Button variant="outline" size="sm" onClick={() => setMlPublishOpen(true)}>
         <ShoppingBag className="mr-1.5 h-4 w-4" />
         {(product as { ml_item_id: string | null }).ml_item_id
           ? "Reanunciar no ML"
           : "Anunciar no Mercado Livre"}
       </Button>
-      {(product as { ml_item_id: string | null }).ml_item_id ? (
+      )}
+      {showMl && (product as { ml_item_id: string | null }).ml_item_id ? (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button

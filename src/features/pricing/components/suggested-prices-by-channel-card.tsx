@@ -1,3 +1,4 @@
+import { useEnabledModules } from "@/features/modules/use-enabled-modules";
 /**
  * SuggestedPricesByChannelCard
  * ============================
@@ -129,6 +130,7 @@ const ML_FREE_SHIPPING_THRESHOLD = 79;
 const LOW_MARGIN_ALERT_PCT = 10;
 
 export function SuggestedPricesByChannelCard(props: Props) {
+  const showMl = useEnabledModules().isEnabled("mercadolivre");
   const isLocal = props.mode === "local";
   const navigate = useNavigate();
 
@@ -296,8 +298,10 @@ export function SuggestedPricesByChannelCard(props: Props) {
 
   const channelsData = useMemo(() => {
     const reference = snapshot?.currentStorePrice || 100;
-    return buildChannels(effectiveFeePct(worstCaseFee(feeTable, reference), reference));
-  }, [feeTable, snapshot?.currentStorePrice]);
+    const all = buildChannels(effectiveFeePct(worstCaseFee(feeTable, reference), reference));
+    // Mercado Livre desligado em Configurações › Módulos: só a loja física.
+    return showMl ? all : all.filter((c) => c.id !== "ml");
+  }, [feeTable, snapshot?.currentStorePrice, showMl]);
 
   const rows = useMemo(
     () =>
