@@ -46,14 +46,21 @@ export function installChunkRecovery(getPendingHref?: () => string | undefined):
   if (installed || typeof window === "undefined") return;
   installed = true;
 
-  // Vite avisa quando não consegue pré-carregar um arquivo de tela.
+  // Só recarrega sozinho quando a pessoa está TROCANDO DE TELA (navegação
+  // pendente). Fora disso, a falha é de uma parte opcional da tela atual —
+  // ex.: o QR Code do PIX no pagamento — e recarregar apagaria a venda em
+  // andamento (bug de 09/12/2026: a venda sumia e era refeita em dobro).
+  // Nesse caso o erro segue para quem chamou, que já trata a falha.
   window.addEventListener("vite:preloadError", (event) => {
+    const target = getPendingHref?.();
+    if (!target) return;
     event.preventDefault();
-    reloadForNewVersion(getPendingHref?.());
+    reloadForNewVersion(target);
   });
 
-  // Import dinâmico que falhou e não foi tratado.
+  // Import dinâmico de tela que falhou durante uma troca de menu.
   window.addEventListener("unhandledrejection", (event) => {
-    if (isChunkLoadError(event.reason)) reloadForNewVersion(getPendingHref?.());
+    const target = getPendingHref?.();
+    if (target && isChunkLoadError(event.reason)) reloadForNewVersion(target);
   });
 }
