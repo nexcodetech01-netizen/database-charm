@@ -8052,6 +8052,10 @@ export type Database = {
       }
       can_view_audit: { Args: { _company_id: string }; Returns: boolean }
       can_view_platform_health: { Args: { _user_id: string }; Returns: boolean }
+      can_view_role_definitions: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       cancel_sale: {
         Args: { _reason?: string; _sale_id: string }
         Returns: {
