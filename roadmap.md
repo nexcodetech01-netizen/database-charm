@@ -1,5 +1,11 @@
 # Roadmap
 
+- [x] Corrigir as três regras irrestritas de perfis e permissões, preservando donos, gestores e membros
+- [x] Substituir a leitura pública de product-media por acesso autenticado à empresa da pasta
+- [x] Confirmar em nova varredura que os quatro achados críticos não estão mais ativos
+- [x] Validar regressões de acesso anônimo, permissões e convites — 20 testes passaram; entrada conferida no navegador
+- [ ] Testar consultas com sessão real de dono e membro — teste temporário recusado; não repetido
+
 - [x] Auditar configuração, cadastro, listagem, PDV, catálogo e módulos v2
 - [x] Criar regra única e configuração multiempresa
 - [x] Integrar cálculo e apresentação em todos os pontos solicitados
